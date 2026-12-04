@@ -11,7 +11,19 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { ReactNode, useState } from "react";
 import { Save } from "lucide-react";
-import { TraineeType } from "@/types";
+import {
+  TraineeType,
+  WORKPLACE_CATEGORIES,
+  WORKPLACE_CATEGORY_KEYS,
+  WorkplaceCategory,
+} from "@/types";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -66,6 +78,32 @@ export default function TraineeTypeForm({
               <p className="text-sm text-destructive">{formik.errors.name}</p>
             )}
           </div>
+          <div className="flex flex-col gap-2 mt-4">
+            <Label className="text-right">شجرة جهات العمل</Label>
+            <Select
+              dir="rtl"
+              value={formik.values.workplaceCategory}
+              onValueChange={(v) => formik.setFieldValue("workplaceCategory", v)}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="auto">
+                  تلقائي (النيابات لمن له درجة قضائية، وإلا جهات العمل الأخرى)
+                </SelectItem>
+                {WORKPLACE_CATEGORY_KEYS.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    {WORKPLACE_CATEGORIES[c]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              تُعرض هذه الشجرة أولاً عند اختيار جهة العمل، وتُضاف إليها جهات العمل
+              الجديدة القادمة من ملفات إكسل لهذا النوع.
+            </p>
+          </div>
           <DialogFooter className="mt-4">
             <Button
               type="submit"
@@ -94,10 +132,18 @@ const useTraineeTypeForm = ({ type, traineeType }: Omit<Props, "children">) => {
       type === "add"
         ? ["add-trainee-type"]
         : ["update-trainee-type", { id: traineeType?.id }],
-    mutationFn: ({ name }: { name: string }) =>
-      type === "add"
-        ? TraineeTypeService.createTraineeType(name)
-        : TraineeTypeService.updateTraineeType(traineeType!.id, name),
+    mutationFn: ({
+      name,
+      workplaceCategory,
+    }: {
+      name: string;
+      workplaceCategory: WorkplaceCategory | "auto";
+    }) => {
+      const category = workplaceCategory === "auto" ? null : workplaceCategory;
+      return type === "add"
+        ? TraineeTypeService.createTraineeType(name, category)
+        : TraineeTypeService.updateTraineeType(traineeType!.id, name, category);
+    },
     onSuccess() {
       toast.success("تمت العملية بنجاح");
       formik.resetForm();
@@ -114,6 +160,9 @@ const useTraineeTypeForm = ({ type, traineeType }: Omit<Props, "children">) => {
   const formik = useFormik({
     initialValues: {
       name: type === "edit" ? traineeType?.name || "" : "",
+      workplaceCategory: (traineeType?.workplaceCategory ?? "auto") as
+        | WorkplaceCategory
+        | "auto",
     },
     validationSchema: Yup.object({
       name: Yup.string().required("يرجى إدخال اسم نوع المتدرب"),

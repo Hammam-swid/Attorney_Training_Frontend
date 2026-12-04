@@ -87,13 +87,28 @@ export interface Trainee {
 
 export type NoteFlag = "deceased" | "seconded" | "transferred" | "other" | null;
 
-/** two separate trees: النيابات / جهات العمل الأخرى */
-export type WorkplaceCategory = "prosecution" | "other";
+/** separate trees: النيابات / مركز البحوث الجنائية والتدريب / جهات العمل الأخرى */
+export type WorkplaceCategory = "prosecution" | "center" | "other";
 
+/** labels, in display order */
 export const WORKPLACE_CATEGORIES: Record<WorkplaceCategory, string> = {
   prosecution: "النيابات",
+  center: "مركز البحوث الجنائية والتدريب",
   other: "جهات العمل الأخرى",
 };
+
+export const WORKPLACE_CATEGORY_KEYS = Object.keys(
+  WORKPLACE_CATEGORIES,
+) as WorkplaceCategory[];
+
+export const isWorkplaceCategory = (v: unknown): v is WorkplaceCategory =>
+  typeof v === "string" && (WORKPLACE_CATEGORY_KEYS as string[]).includes(v);
+
+/** the tree of a trainee type: its setting, else النيابات for members (pay grade), else the others */
+export const categoryForTraineeType = (
+  type?: Pick<TraineeType, "hasPayGrade" | "workplaceCategory"> | null,
+): WorkplaceCategory =>
+  type?.workplaceCategory ?? (type && !type.hasPayGrade ? "other" : "prosecution");
 
 export interface Workplace {
   id: number;
@@ -117,6 +132,8 @@ export interface TraineeType {
   name: string;
   traineeCount?: number;
   hasPayGrade: boolean;
+  /** null => automatic (by pay grade) */
+  workplaceCategory?: WorkplaceCategory | null;
 }
 
 export interface ActivityTrainee {

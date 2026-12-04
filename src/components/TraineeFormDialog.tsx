@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
-import { Trainee, TraineeType } from "@/types";
+import { categoryForTraineeType, Trainee, TraineeType } from "@/types";
 import { useFormik } from "formik";
 import * as Yup from "yup";
 import { AlertCircle, Save } from "lucide-react";
@@ -138,12 +138,8 @@ const FormDialog: React.FC<Props> = ({ title, children, type, trainee }) => {
             <Label htmlFor="employer">جهة العمل</Label>
             <WorkplaceSelect
               allowFreeText
-              // prosecution members => النيابات, other types => الجهات الأخرى
-              category={
-                selectedTraineeType && !selectedTraineeType.hasPayGrade
-                  ? "other"
-                  : "prosecution"
-              }
+              // the tree of the trainee type (النيابات / مركز البحوث / الجهات الأخرى)
+              category={categoryForTraineeType(selectedTraineeType)}
               value={{
                 workplaceId: formik.values.workplaceId ?? null,
                 name: formik.values.employer,

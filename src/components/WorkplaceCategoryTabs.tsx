@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { WORKPLACE_CATEGORIES, WorkplaceCategory } from "@/types";
+import { WORKPLACE_CATEGORIES, WORKPLACE_CATEGORY_KEYS, WorkplaceCategory } from "@/types";
 
 interface Props {
   value: WorkplaceCategory | "all";
@@ -10,7 +10,7 @@ interface Props {
   className?: string;
 }
 
-/** النيابات / جهات العمل الأخرى switch */
+/** النيابات / مركز البحوث / جهات العمل الأخرى switch */
 export default function WorkplaceCategoryTabs({
   value,
   onChange,
@@ -20,8 +20,7 @@ export default function WorkplaceCategoryTabs({
 }: Props) {
   const options: { value: WorkplaceCategory | "all"; label: string }[] = [
     ...(withAll ? [{ value: "all" as const, label: "الكل" }] : []),
-    { value: "prosecution", label: WORKPLACE_CATEGORIES.prosecution },
-    { value: "other", label: WORKPLACE_CATEGORIES.other },
+    ...WORKPLACE_CATEGORY_KEYS.map((c) => ({ value: c, label: WORKPLACE_CATEGORIES[c] })),
   ];
   return (
     <div

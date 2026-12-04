@@ -28,6 +28,7 @@ import { roleChecker } from "@/lib/roleChecker";
 import AddMultiTraineesForm from "@/components/AddMultiTraineesForm";
 import TraineeName from "@/components/TraineeName";
 import WorkplaceSelect from "@/components/WorkplaceSelect";
+import { categoryForTraineeType } from "@/types";
 import NoteFilterSelect from "@/components/NoteFilterSelect";
 import { isNoteFilter, NoteFilter } from "@/lib/noteFlag";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -171,7 +172,7 @@ export default function TraineesPage() {
             }}
             onChange={(v) => setWorkplaceFilter(v.workplaceId, v.name)}
             placeholder="كل جهات العمل"
-            category={selectedType && !selectedType.hasPayGrade ? "other" : "prosecution"}
+            category={categoryForTraineeType(selectedType)}
           />
         </div>
         {workplaceId && (

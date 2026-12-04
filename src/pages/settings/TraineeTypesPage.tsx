@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import TraineeTypeForm from "@/components/traineeTypes/TraineeTypeForm";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import toast from "react-hot-toast";
+import { categoryForTraineeType, WORKPLACE_CATEGORIES } from "@/types";
 
 export default function TraineeTypesPage() {
   const { data: traineesTypes, isLoading } = useQuery({
@@ -52,6 +53,11 @@ export default function TraineeTypesPage() {
                     <p className="font-semibold">{type.name}</p>
                     <p className="text-sm text-muted-foreground">
                       عدد المتدربين: {type.traineeCount}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      شجرة جهات العمل:{" "}
+                      {WORKPLACE_CATEGORIES[categoryForTraineeType(type)]}
+                      {!type.workplaceCategory && " (تلقائي)"}
                     </p>
                   </Link>
                   <div className="flex items-center gap-2">

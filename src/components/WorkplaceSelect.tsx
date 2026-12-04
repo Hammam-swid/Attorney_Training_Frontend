@@ -13,7 +13,7 @@ import { Input } from "./ui/input";
 import { WorkplacesService } from "@/services/workplaces.service";
 import { normalizeName } from "@/lib/normalizeName";
 import { cn } from "@/lib/utils";
-import { Workplace, WORKPLACE_CATEGORIES, WorkplaceCategory } from "@/types";
+import { Workplace, WORKPLACE_CATEGORIES, WORKPLACE_CATEGORY_KEYS, WorkplaceCategory } from "@/types";
 import WorkplaceCategoryTabs from "./WorkplaceCategoryTabs";
 
 export interface WorkplaceValue {
@@ -90,14 +90,15 @@ export default function WorkplaceSelect({
         w.aliases?.some((a) => normalizeName(a.name).includes(normalizedSearch))),
   );
   const filtered = matches.filter((w) => w.category === tab);
-  const otherTab: WorkplaceCategory = tab === "prosecution" ? "other" : "prosecution";
-  const otherMatches = lockCategory
-    ? 0
-    : matches.filter((w) => w.category === otherTab).length;
-  const counts = {
-    prosecution: items.filter((w) => w.category === "prosecution").length,
-    other: items.filter((w) => w.category === "other").length,
-  };
+  // the other tree with the most results for this search
+  const [otherTab, otherMatches] = lockCategory
+    ? (["prosecution", 0] as const)
+    : WORKPLACE_CATEGORY_KEYS.filter((c) => c !== tab)
+        .map((c) => [c, matches.filter((w) => w.category === c).length] as const)
+        .reduce((best, cur) => (cur[1] > best[1] ? cur : best), ["prosecution", 0] as readonly [WorkplaceCategory, number]);
+  const counts = Object.fromEntries(
+    WORKPLACE_CATEGORY_KEYS.map((c) => [c, items.filter((w) => w.category === c).length]),
+  ) as Record<WorkplaceCategory, number>;
   const exactMatch = items.find(
     (w) =>
       normalizeName(w.name) === normalizedSearch ||

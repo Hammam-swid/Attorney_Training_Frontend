@@ -33,7 +33,13 @@ import WorkplaceSelect from "@/components/WorkplaceSelect";
 import WorkplacesImportDialog from "@/components/WorkplacesImportDialog";
 import { WorkplacesService } from "@/services/workplaces.service";
 import { normalizeName } from "@/lib/normalizeName";
-import { WORKPLACE_CATEGORIES, WorkplaceCategory, WorkplaceNode } from "@/types";
+import {
+  isWorkplaceCategory,
+  WORKPLACE_CATEGORIES,
+  WORKPLACE_CATEGORY_KEYS,
+  WorkplaceCategory,
+  WorkplaceNode,
+} from "@/types";
 import WorkplaceCategoryTabs from "@/components/WorkplaceCategoryTabs";
 import { cn } from "@/lib/utils";
 import { useAppSelector } from "@/store/hooks";
@@ -74,9 +80,11 @@ const filterTree = (
 export default function WorkplacesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const needsReviewOnly = searchParams.get("needsReview") === "true";
-  // two separate trees: النيابات / جهات العمل الأخرى (kept in the url)
-  const category: WorkplaceCategory =
-    searchParams.get("category") === "other" ? "other" : "prosecution";
+  // separate trees: النيابات / مركز البحوث / جهات العمل الأخرى (kept in the url)
+  const categoryParam = searchParams.get("category");
+  const category: WorkplaceCategory = isWorkplaceCategory(categoryParam)
+    ? categoryParam
+    : "prosecution";
   const setParam = (key: string, value: string | null) =>
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -104,10 +112,13 @@ export default function WorkplacesPage() {
   const countNodes = (nodes: WorkplaceNode[]): number =>
     nodes.reduce((s, n) => s + 1 + countNodes(n.children), 0);
   const categoryCounts = useMemo(
-    () => ({
-      prosecution: countNodes((tree ?? []).filter((n) => n.category === "prosecution")),
-      other: countNodes((tree ?? []).filter((n) => n.category === "other")),
-    }),
+    () =>
+      Object.fromEntries(
+        WORKPLACE_CATEGORY_KEYS.map((c) => [
+          c,
+          countNodes((tree ?? []).filter((n) => n.category === c)),
+        ]),
+      ) as Record<WorkplaceCategory, number>,
     [tree],
   );
 
@@ -221,7 +232,7 @@ export default function WorkplacesPage() {
             </IconButton>
             {depth === 0 && (
               <IconButton
-                title={`نقل إلى ${WORKPLACE_CATEGORIES[node.category === "prosecution" ? "other" : "prosecution"]}`}
+                title="نقل إلى تصنيف آخر"
                 onClick={() => setAction({ type: "category", node })}
               >
                 <ArrowLeftRight />
@@ -273,7 +284,7 @@ export default function WorkplacesPage() {
       </div>
       <WorkplaceCategoryTabs
         value={category}
-        onChange={(v) => v !== "all" && setParam("category", v === "other" ? "other" : null)}
+        onChange={(v) => v !== "all" && setParam("category", v === "prosecution" ? null : v)}
         counts={categoryCounts}
         className="mb-4"
       />
@@ -379,6 +390,9 @@ function ActionDialog({
       : { workplaceId: null, name: "" },
   );
   const excludeIds = node ? collectIds(node) : [];
+  // "move to another tree": every tree except the current one
+  const otherCategories = WORKPLACE_CATEGORY_KEYS.filter((c) => c !== node?.category);
+  const [toCategory, setToCategory] = useState<WorkplaceCategory>(otherCategories[0]);
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -390,9 +404,7 @@ function ActionDialog({
             category: action.category,
           });
         case "category":
-          return WorkplacesService.update(action.node.id, {
-            category: action.node.category === "prosecution" ? "other" : "prosecution",
-          });
+          return WorkplacesService.update(action.node.id, { category: toCategory });
         case "rename":
           return WorkplacesService.update(action.node.id, { name });
         case "move":
@@ -430,9 +442,7 @@ function ActionDialog({
     add: action.type === "add" && action.parent
       ? `إضافة جهة فرعية تحت "${action.parent.name}"`
       : `إضافة جهة رئيسية إلى ${action.type === "add" ? WORKPLACE_CATEGORIES[action.category] : ""}`,
-    category: `نقل "${node?.name}" إلى ${
-      WORKPLACE_CATEGORIES[node?.category === "prosecution" ? "other" : "prosecution"]
-    }`,
+    category: `نقل "${node?.name}" إلى تصنيف آخر`,
     rename: `تعديل اسم "${node?.name}"`,
     move: `نقل "${node?.name}"`,
     merge: `دمج "${node?.name}" مع جهة أخرى`,
@@ -455,9 +465,7 @@ function ActionDialog({
             <DialogDescription>
               ستنتقل الجهة مع كل جهاتها الفرعية ({collectIds(node).length} جهة،{" "}
               {node.totalTraineesCount} مستهدف) من {WORKPLACE_CATEGORIES[node.category]}{" "}
-              إلى{" "}
-              {WORKPLACE_CATEGORIES[node.category === "prosecution" ? "other" : "prosecution"]}.
-              لا يتغير شيء في بيانات المستهدفين.
+              إلى {WORKPLACE_CATEGORIES[toCategory]}. لا يتغير شيء في بيانات المستهدفين.
             </DialogDescription>
           )}
           {action.type === "move" && (
@@ -508,6 +516,29 @@ function ActionDialog({
                 <li className="text-sm text-muted-foreground">لا توجد أسماء بديلة</li>
               )}
             </ul>
+          )}
+          {action.type === "category" && (
+            <div className="space-y-2">
+              <Label>التصنيف الجديد</Label>
+              <div className="flex flex-col gap-2">
+                {otherCategories.map((c) => (
+                  <label
+                    key={c}
+                    className={`flex items-center gap-2 rounded-md border px-3 py-2 cursor-pointer ${
+                      toCategory === c ? "border-primary bg-primary/5 font-semibold" : ""
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="toCategory"
+                      checked={toCategory === c}
+                      onChange={() => setToCategory(c)}
+                    />
+                    {WORKPLACE_CATEGORIES[c]}
+                  </label>
+                ))}
+              </div>
+            </div>
           )}
           {(action.type === "move" || action.type === "merge") && (
             <div className="space-y-2">

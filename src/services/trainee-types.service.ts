@@ -1,5 +1,5 @@
 import api from "@/lib/api";
-import { TraineeType } from "@/types";
+import { TraineeType, WorkplaceCategory } from "@/types";
 
 export class TraineeTypeService {
   static async getTraineeTypes() {
@@ -9,17 +9,25 @@ export class TraineeTypeService {
     return res.data.data.traineeTypes;
   }
 
-  static async createTraineeType(name: string) {
+  static async createTraineeType(
+    name: string,
+    workplaceCategory: WorkplaceCategory | null = null
+  ) {
     const res = await api.post<{ data: TraineeType }>("/api/v1/trainee-types", {
       name,
+      workplaceCategory,
     });
     return res.data.data;
   }
 
-  static async updateTraineeType(id: number, name: string) {
+  static async updateTraineeType(
+    id: number,
+    name: string,
+    workplaceCategory: WorkplaceCategory | null = null
+  ) {
     const res = await api.put<{ data: TraineeType }>(
       `/api/v1/trainee-types/${id}`,
-      { name }
+      { name, workplaceCategory }
     );
     return res.data.data;
   }
